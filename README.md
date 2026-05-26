@@ -5,8 +5,11 @@ tarifário oficial e no trânsito em tempo real (Google Directions API).
 
 ## Funcionalidades
 
-- Cálculo de tarifas T1–T4 (diurno/noturno, urbano/rural) com seleção automática
-  conforme a data/hora de início da viagem.
+- Cálculo de tarifas T1–T4 com **split por troço**: cada parte da rota é
+  classificada por concelho (T1/T2 dentro do concelho da praça, T3/T4 fora) e
+  pela janela horária atravessada (diurno/noturno, fim-de-semana, feriado fixo).
+- **Retorno em vazio** somado automaticamente quando a viagem termina noutro
+  concelho (km de regresso à praça à tarifa extra-concelho da hora de chegada).
 - Distância e duração obtidas da Google Directions API com `traffic_model=best_guess`.
 - Estimativa do tempo em marcha lenta (cobra ao preço/hora de espera).
 - Suplementos de bagagem e contratação telefónica.
@@ -43,10 +46,38 @@ seguem a convenção tarifária DGAE / ANTRAL / FPT em vigor desde 01/2024
 **Portaria n.º 451/2023**. Antes de produção devem ser confirmados em
 <https://www.gov.pt>.
 
+## Concelhos (CAOP)
+
+A app aplica T1/T2 vs. T3/T4 (dentro/fora do concelho da praça) e o retorno
+em vazio com base nos polígonos administrativos da **Carta Administrativa
+Oficial de Portugal (CAOP)**. O ficheiro já está incluído no repo:
+
+```
+data/concelhos.geojson    # 308 concelhos, ~650 KB
+```
+
+Origem: <https://github.com/nmota/caop_GeoJSON> (`Portugal_Municipalities.geojson`),
+gerado pela DGT via WFS. Simplificado para reduzir tamanho com:
+
+```bash
+npx mapshaper Portugal_Municipalities.geojson \
+  -filter-fields Concelho,Distrito \
+  -simplify 8% keep-shapes \
+  -o format=geojson precision=0.00001 data/concelhos.geojson
+```
+
+Para actualizar à versão CAOP mais recente, descarregar da DGT
+(<https://www.dgterritorio.gov.pt>) e repetir o comando acima.
+
+## Feriados
+
+`lib/holidays.ts` inclui apenas os feriados nacionais **fixos**. Feriados
+móveis (Sexta-Santa, Páscoa, Corpo de Deus, Carnaval) ainda não são considerados.
+
 ## Roadmap
 
 - [ ] Autocomplete de moradas com Places API.
-- [ ] Tabela de feriados nacionais para escolher T2/T4 automaticamente.
+- [ ] Feriados móveis (Páscoa, Corpo de Deus, Carnaval).
 - [ ] Cálculo de portagens (Via Verde).
 - [ ] App iOS via Capacitor partilhando o mesmo código.
 - [ ] Histórico de viagens (offline, IndexedDB).

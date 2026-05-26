@@ -39,8 +39,8 @@ export const TARIFFS: Record<TariffCode, Tariff> = {
   },
   T3: {
     code: "T3",
-    label: "T3 — Rural diurna",
-    description: "Serviço rural/extra-urbano em horário diurno",
+    label: "T3 — Extra-concelho diurna",
+    description: "Serviço fora do concelho da praça, em horário diurno",
     bandeirada: 3.25,
     precoPorKm: 0.64,
     precoPorHora: 15.6,
@@ -48,8 +48,8 @@ export const TARIFFS: Record<TariffCode, Tariff> = {
   },
   T4: {
     code: "T4",
-    label: "T4 — Rural noturna",
-    description: "Serviço rural/extra-urbano em horário noturno ou fim-de-semana",
+    label: "T4 — Extra-concelho noturna / fim-de-semana",
+    description: "Serviço fora do concelho da praça, à noite, fim-de-semana ou feriado",
     bandeirada: 3.9,
     precoPorKm: 0.77,
     precoPorHora: 18.72,
@@ -63,14 +63,16 @@ export const SUPLEMENTOS = {
   contratacaoTelefonica: 0.8,    // EUR por chamada
 } as const;
 
-// Determina a tarifa aplicável dado um instante e o tipo de serviço.
-export function tariffFor(date: Date, rural: boolean): Tariff {
+// Determina a tarifa aplicável a um instante.
+// - extraConcelho: viagem fora do concelho da praça → T3/T4.
+// - holiday: feriado nacional → trata como off-peak (T2/T4).
+export function tariffFor(date: Date, extraConcelho: boolean, holiday: boolean): Tariff {
   const day = date.getDay();              // 0 = domingo, 6 = sábado
   const hour = date.getHours();
   const isWeekend = day === 0 || day === 6;
   const isNight = hour >= 21 || hour < 6;
-  const isOff = isWeekend || isNight;     // não considera feriados nacionais
+  const isOff = isWeekend || isNight || holiday;
 
-  if (rural) return isOff ? TARIFFS.T4 : TARIFFS.T3;
+  if (extraConcelho) return isOff ? TARIFFS.T4 : TARIFFS.T3;
   return isOff ? TARIFFS.T2 : TARIFFS.T1;
 }
